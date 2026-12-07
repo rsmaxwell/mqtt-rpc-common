@@ -15,7 +15,7 @@ dependencies {
     testRuntimeOnly libs.slf4j.simple
 
     implementation libs.guava
-    implementation libs.mqtt.paho.v5.client
+    api libs.mqtt.paho.v5.client
     implementation libs.slf4j.api
     implementation libs.jackson.databind
 }
@@ -31,9 +31,32 @@ compileJava.options.encoding = "UTF-8"
 compileTestJava.options.encoding = "UTF-8"
 
 tasks.named('test') {
-    useJUnitPlatform()
+    useJUnitPlatform { excludeTags 'mqtt-broker' }
 }
 
+tasks.register('acknowledgedPublisherIntegrationTest', Test) {
+    description = 'Run acknowledged publication tests against a disposable MQTT broker'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform { includeTags 'mqtt-broker'; excludeTags 'mqtt-broker-loss' }
+    systemProperty 'mqtt.test.port', providers.gradleProperty('mqttTestPort').getOrElse('')
+    outputs.upToDateWhen { false }
+    maxParallelForks = 1
+}
+
+
+tasks.register('acknowledgedPublisherConnectionLossTest', Test) {
+    description = 'Test outstanding publication when the disposable broker is killed'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform { includeTags 'mqtt-broker-loss' }
+    systemProperty 'mqtt.test.port', providers.gradleProperty('mqttTestPort').getOrElse('')
+    systemProperty 'mqtt.test.container', providers.gradleProperty('mqttTestContainer').getOrElse('')
+    outputs.upToDateWhen { false }
+    maxParallelForks = 1
+}
 
 
 def repoBase = findProperty("mavenRepoBaseUrl")
