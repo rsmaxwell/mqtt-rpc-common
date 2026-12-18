@@ -11,14 +11,16 @@ import com.rsmaxwell.mqtt.rpc.exceptions.RpcStatusException;
 /**
  * Reads RPC arguments from a request's argument map.
  *
- * <p>A bad argument is reported as {@link RpcStatusException} with status {@code 400 bad request}
- * (0087-DEF), so the client gets a reason it can show, not a server error. Reasons name the
- * argument and, for a wrong type, the kinds of value involved; they never include the value
- * itself (0082-DEF):
+ * <p>A bad argument is reported as {@link RpcStatusException} with status 400 (0087-DEF) and a
+ * reason code with values (0088-FEAT), so the client can show a reason, not a server error. The
+ * values name the argument and, for a wrong type, the kinds of value involved (as {@code KIND_} keys
+ * of {@link Reasons}); they never include the value itself (0082-DEF):
  * <ul>
- * <li>{@code missing argument 'x'}</li>
- * <li>{@code null argument 'x'}</li>
- * <li>{@code argument 'x' must be a string, not a number}</li>
+ * <li>{@code argumentMissing [x]}</li>
+ * <li>{@code argumentNull [x]}</li>
+ * <li>{@code argumentWrongType [x, string, number]}</li>
+ * <li>{@code argumentOutOfRange [x]}, {@code argumentWrongSize [x, 4, 3]},
+ * {@code argumentTooLarge [x, 2, 3]}</li>
  * </ul>
  *
  * <p>Null values (0087-DEF): a request can carry an explicit null ({@code "x": null}), which is
@@ -140,7 +142,7 @@ public abstract class Utilities {
 	// Boolean
 
 	public static Boolean getBoolean(Map<String, Object> map, String key) throws Exception {
-		return asType(key, required(map, key), Boolean.class, "a boolean");
+		return asType(key, required(map, key), Boolean.class, Reasons.KIND_BOOLEAN);
 	}
 
 	public static Boolean getBooleanOrNull(Map<String, Object> map, String key) throws Exception {
@@ -151,14 +153,14 @@ public abstract class Utilities {
 		if (useDefault(map, key, defaultValue)) {
 			return defaultValue;
 		}
-		return asType(key, map.get(key), Boolean.class, "a boolean");
+		return asType(key, map.get(key), Boolean.class, Reasons.KIND_BOOLEAN);
 	}
 
 	// ---------------------------------------------------------------------------------------------
 	// ByteBuffer
 
 	public static ByteBuffer getByteBuffer(Map<String, Object> map, String key) throws Exception {
-		return asType(key, required(map, key), ByteBuffer.class, "a byte buffer");
+		return asType(key, required(map, key), ByteBuffer.class, Reasons.KIND_BYTE_BUFFER);
 	}
 
 	public static ByteBuffer getByteBufferOrNull(Map<String, Object> map, String key) throws Exception {
@@ -169,21 +171,21 @@ public abstract class Utilities {
 		if (useDefault(map, key, defaultValue)) {
 			return defaultValue;
 		}
-		return asType(key, map.get(key), ByteBuffer.class, "a byte buffer");
+		return asType(key, map.get(key), ByteBuffer.class, Reasons.KIND_BYTE_BUFFER);
 	}
 
 	// ---------------------------------------------------------------------------------------------
 	// byte[]
 
 	public static byte[] getByteArray(Map<String, Object> map, String key) throws Exception {
-		return asType(key, required(map, key), byte[].class, "a byte array");
+		return asType(key, required(map, key), byte[].class, Reasons.KIND_BYTE_ARRAY);
 	}
 
 	public static byte[] getByteArraySize(Map<String, Object> map, String key, Long size) throws Exception {
 		byte[] bytes = getByteArray(map, key);
 		if (bytes.length != size) {
-			throw RpcStatusException.badRequest(
-					String.format("argument '%s' must be %d bytes, not %d", key, size, bytes.length));
+			throw RpcStatusException.badRequest(Reasons.ARGUMENT_WRONG_SIZE, key, String.valueOf(size),
+					String.valueOf(bytes.length));
 		}
 		return bytes;
 	}
@@ -191,8 +193,8 @@ public abstract class Utilities {
 	public static byte[] getByteArrayMaxSize(Map<String, Object> map, String key, Long maxSize) throws Exception {
 		byte[] bytes = getByteArray(map, key);
 		if (bytes.length > maxSize) {
-			throw RpcStatusException.badRequest(
-					String.format("argument '%s' must be at most %d bytes, not %d", key, maxSize, bytes.length));
+			throw RpcStatusException.badRequest(Reasons.ARGUMENT_TOO_LARGE, key, String.valueOf(maxSize),
+					String.valueOf(bytes.length));
 		}
 		return bytes;
 	}
@@ -203,7 +205,7 @@ public abstract class Utilities {
 	/** The value of a required argument: present and not null. */
 	private static Object required(Map<String, Object> map, String key) throws RpcStatusException {
 		if (map == null || !map.containsKey(key)) {
-			throw RpcStatusException.badRequest(String.format("missing argument '%s'", key));
+			throw RpcStatusException.badRequest(Reasons.ARGUMENT_MISSING, key);
 		}
 		Object obj = map.get(key);
 		if (obj == null) {
@@ -230,11 +232,11 @@ public abstract class Utilities {
 	}
 
 	private static RpcStatusException nullArgument(String key) {
-		return RpcStatusException.badRequest(String.format("null argument '%s'", key));
+		return RpcStatusException.badRequest(Reasons.ARGUMENT_NULL, key);
 	}
 
 	private static RpcStatusException wrongType(String key, String expected, Object obj) {
-		return RpcStatusException.badRequest(String.format("argument '%s' must be %s, not %s", key, expected, kind(obj)));
+		return RpcStatusException.badRequest(Reasons.ARGUMENT_WRONG_TYPE, key, expected, kind(obj));
 	}
 
 	private static <T> T asType(String key, Object obj, Class<T> type, String expected) throws RpcStatusException {
@@ -245,11 +247,11 @@ public abstract class Utilities {
 	}
 
 	private static String asString(String key, Object obj) throws RpcStatusException {
-		return asType(key, obj, String.class, "a string");
+		return asType(key, obj, String.class, Reasons.KIND_STRING);
 	}
 
 	private static Number asNumber(String key, Object obj) throws RpcStatusException {
-		return asType(key, obj, Number.class, "a number");
+		return asType(key, obj, Number.class, Reasons.KIND_NUMBER);
 	}
 
 	private static Integer asInteger(String key, Object obj) throws RpcStatusException {
@@ -257,9 +259,9 @@ public abstract class Utilities {
 			return value;
 		}
 		if (obj instanceof Long || obj instanceof BigInteger) {
-			throw RpcStatusException.badRequest(String.format("argument '%s' is out of range", key));
+			throw RpcStatusException.badRequest(Reasons.ARGUMENT_OUT_OF_RANGE, key);
 		}
-		throw wrongType(key, "an integer", obj);
+		throw wrongType(key, Reasons.KIND_INTEGER, obj);
 	}
 
 	private static BigDecimal toBigDecimal(Number number) {
@@ -274,33 +276,33 @@ public abstract class Utilities {
 		}
 	}
 
-	/** The kind of a value, in JSON terms where possible; never the value itself. */
+	/** The kind of a value as a key (0088-FEAT), in JSON terms where possible; never the value itself. */
 	static String kind(Object obj) {
 		if (obj instanceof String) {
-			return "a string";
+			return Reasons.KIND_STRING;
 		}
 		if (obj instanceof Boolean) {
-			return "a boolean";
+			return Reasons.KIND_BOOLEAN;
 		}
 		if (obj instanceof Integer || obj instanceof Long || obj instanceof Short || obj instanceof Byte
 				|| obj instanceof BigInteger) {
-			return "an integer";
+			return Reasons.KIND_INTEGER;
 		}
 		if (obj instanceof Number) {
-			return "a decimal number";
+			return Reasons.KIND_DECIMAL;
 		}
 		if (obj instanceof Map) {
-			return "an object";
+			return Reasons.KIND_OBJECT;
 		}
 		if (obj instanceof Collection || obj instanceof Object[]) {
-			return "an array";
+			return Reasons.KIND_ARRAY;
 		}
 		if (obj instanceof ByteBuffer) {
-			return "a byte buffer";
+			return Reasons.KIND_BYTE_BUFFER;
 		}
 		if (obj instanceof byte[]) {
-			return "a byte array";
+			return Reasons.KIND_BYTE_ARRAY;
 		}
-		return "a " + obj.getClass().getSimpleName();
+		return Reasons.KIND_OTHER;
 	}
 }

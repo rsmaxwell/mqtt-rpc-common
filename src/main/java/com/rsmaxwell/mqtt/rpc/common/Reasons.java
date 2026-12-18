@@ -1,0 +1,69 @@
+package com.rsmaxwell.mqtt.rpc.common;
+
+/**
+ * The reasons (codes) that mqtt-rpc itself sends (0088-FEAT). Applications add their own codes to
+ * the same flat list of camelCase names; see {@link Status}. The values each code carries are
+ * listed with it, in order.
+ */
+public final class Reasons {
+
+    private Reasons() {
+    }
+
+    /** Every successful reply. No values. */
+    public static final String SUCCESS = "success";
+
+    /** The request payload could not be read. No values. */
+    public static final String REQUEST_UNDECODABLE = "requestUndecodable";
+
+    /** The request was empty. No values. */
+    public static final String REQUEST_MISSING = "requestMissing";
+
+    /** The request named no function (missing or empty). No values. */
+    public static final String FUNCTION_MISSING = "functionMissing";
+
+    /** The responder has no handler for the function. Values: function. */
+    public static final String FUNCTION_UNKNOWN = "functionUnknown";
+
+    /** A required argument is missing. Values: name. */
+    public static final String ARGUMENT_MISSING = "argumentMissing";
+
+    /** An argument that must have a value is null. Values: name. */
+    public static final String ARGUMENT_NULL = "argumentNull";
+
+    /** An argument has the wrong JSON kind. Values: name, expected kind, actual kind (see the KIND_ keys). */
+    public static final String ARGUMENT_WRONG_TYPE = "argumentWrongType";
+
+    /** An argument is outside the range its type allows. Values: name. */
+    public static final String ARGUMENT_OUT_OF_RANGE = "argumentOutOfRange";
+
+    /** A byte-array argument has the wrong size. Values: name, expected bytes, actual bytes. */
+    public static final String ARGUMENT_WRONG_SIZE = "argumentWrongSize";
+
+    /** A byte-array argument is too large. Values: name, maximum bytes, actual bytes. */
+    public static final String ARGUMENT_TOO_LARGE = "argumentTooLarge";
+
+    /** An argument is not valid (for checks of one argument by a handler). Values: name. */
+    public static final String ARGUMENT_INVALID = "argumentInvalid";
+
+    /** The caller's token has expired. No values. */
+    public static final String TOKEN_EXPIRED = "tokenExpired";
+
+    /**
+     * The server could not complete the request. Values: a reference, by default the request's
+     * correlation id (the first 8 characters, as in the log); the full error is in the server log.
+     */
+    public static final String UNEXPECTED_ERROR = "unexpectedError";
+
+    // Kind keys used as values of argumentWrongType (the client turns them into words).
+    public static final String KIND_STRING = "string";
+    public static final String KIND_BOOLEAN = "boolean";
+    public static final String KIND_INTEGER = "integer";
+    public static final String KIND_DECIMAL = "decimal";
+    public static final String KIND_NUMBER = "number";
+    public static final String KIND_OBJECT = "object";
+    public static final String KIND_ARRAY = "array";
+    public static final String KIND_BYTE_BUFFER = "byteBuffer";
+    public static final String KIND_BYTE_ARRAY = "byteArray";
+    public static final String KIND_OTHER = "other";
+}

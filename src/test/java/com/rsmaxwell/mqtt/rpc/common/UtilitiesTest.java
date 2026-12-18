@@ -21,7 +21,7 @@ import com.rsmaxwell.mqtt.rpc.exceptions.RpcStatusException;
 
 /**
  * 0087-DEF: every getter reports a missing, null or wrong-type argument as 400 with a reason that
- * names the argument but never its value; optional getters accept a null only where the default is
+ * names the argument but never its value (0088-FEAT: a code with values); optional getters accept a null only where the default is
  * null; getDoubleOrDefault returns its default when the key is missing.
  */
 class UtilitiesTest {
@@ -45,11 +45,13 @@ class UtilitiesTest {
 		return args;
 	}
 
+	/** Expects 400 with the given reason (0088-FEAT: {@code "reason [v1, v2]"}). */
 	private static void badRequest(String reason, Executable call) {
 		RpcStatusException e = assertThrows(RpcStatusException.class, call);
-		assertEquals(Status.BAD_REQUEST.code(), e.getStatus().code());
-		assertEquals(reason, e.getMessage());
-		assertFalse(e.getMessage().contains(SECRET), e.getMessage());
+		assertEquals(Status.BAD_REQUEST, e.getStatus().code());
+		String actual = e.getValues().isEmpty() ? e.getReason() : e.getReason() + " " + e.getValues();
+		assertEquals(reason, actual);
+		assertFalse(e.getValues().toString().contains(SECRET), actual);
 	}
 
 	// ----- right type ------------------------------------------------------------------------------
@@ -91,17 +93,17 @@ class UtilitiesTest {
 	@Test
 	void requiredGettersRejectAMissingKey() {
 		Map<String, Object> a = args();
-		badRequest("missing argument 'x'", () -> Utilities.getString(a, "x"));
-		badRequest("missing argument 'x'", () -> Utilities.getInteger(a, "x"));
-		badRequest("missing argument 'x'", () -> Utilities.getLong(a, "x"));
-		badRequest("missing argument 'x'", () -> Utilities.getDouble(a, "x"));
-		badRequest("missing argument 'x'", () -> Utilities.getBigDecimal(a, "x"));
-		badRequest("missing argument 'x'", () -> Utilities.getBoolean(a, "x"));
-		badRequest("missing argument 'x'", () -> Utilities.getByteBuffer(a, "x"));
-		badRequest("missing argument 'x'", () -> Utilities.getByteArray(a, "x"));
-		badRequest("missing argument 'x'", () -> Utilities.getByteArraySize(a, "x", 3L));
-		badRequest("missing argument 'x'", () -> Utilities.getByteArrayMaxSize(a, "x", 3L));
-		badRequest("missing argument 'x'", () -> Utilities.getString(null, "x"));
+		badRequest("argumentMissing [x]", () -> Utilities.getString(a, "x"));
+		badRequest("argumentMissing [x]", () -> Utilities.getInteger(a, "x"));
+		badRequest("argumentMissing [x]", () -> Utilities.getLong(a, "x"));
+		badRequest("argumentMissing [x]", () -> Utilities.getDouble(a, "x"));
+		badRequest("argumentMissing [x]", () -> Utilities.getBigDecimal(a, "x"));
+		badRequest("argumentMissing [x]", () -> Utilities.getBoolean(a, "x"));
+		badRequest("argumentMissing [x]", () -> Utilities.getByteBuffer(a, "x"));
+		badRequest("argumentMissing [x]", () -> Utilities.getByteArray(a, "x"));
+		badRequest("argumentMissing [x]", () -> Utilities.getByteArraySize(a, "x", 3L));
+		badRequest("argumentMissing [x]", () -> Utilities.getByteArrayMaxSize(a, "x", 3L));
+		badRequest("argumentMissing [x]", () -> Utilities.getString(null, "x"));
 	}
 
 	@Test
@@ -132,14 +134,14 @@ class UtilitiesTest {
 	@Test
 	void requiredGettersRejectANullValue() {
 		Map<String, Object> a = args();
-		badRequest("null argument 'n'", () -> Utilities.getString(a, "n"));
-		badRequest("null argument 'n'", () -> Utilities.getInteger(a, "n"));
-		badRequest("null argument 'n'", () -> Utilities.getLong(a, "n"));
-		badRequest("null argument 'n'", () -> Utilities.getDouble(a, "n"));
-		badRequest("null argument 'n'", () -> Utilities.getBigDecimal(a, "n"));
-		badRequest("null argument 'n'", () -> Utilities.getBoolean(a, "n"));
-		badRequest("null argument 'n'", () -> Utilities.getByteBuffer(a, "n"));
-		badRequest("null argument 'n'", () -> Utilities.getByteArray(a, "n"));
+		badRequest("argumentNull [n]", () -> Utilities.getString(a, "n"));
+		badRequest("argumentNull [n]", () -> Utilities.getInteger(a, "n"));
+		badRequest("argumentNull [n]", () -> Utilities.getLong(a, "n"));
+		badRequest("argumentNull [n]", () -> Utilities.getDouble(a, "n"));
+		badRequest("argumentNull [n]", () -> Utilities.getBigDecimal(a, "n"));
+		badRequest("argumentNull [n]", () -> Utilities.getBoolean(a, "n"));
+		badRequest("argumentNull [n]", () -> Utilities.getByteBuffer(a, "n"));
+		badRequest("argumentNull [n]", () -> Utilities.getByteArray(a, "n"));
 	}
 
 	@Test
@@ -154,13 +156,13 @@ class UtilitiesTest {
 		assertNull(Utilities.getBooleanOrNull(a, "n"));
 		assertNull(Utilities.getByteBufferOrNull(a, "n"));
 
-		badRequest("null argument 'n'", () -> Utilities.getStringOrDefault(a, "n", ""));
-		badRequest("null argument 'n'", () -> Utilities.getIntegerOrDefault(a, "n", 0));
-		badRequest("null argument 'n'", () -> Utilities.getLongOrDefault(a, "n", 0L));
-		badRequest("null argument 'n'", () -> Utilities.getDoubleOrDefault(a, "n", 0.0));
-		badRequest("null argument 'n'", () -> Utilities.getBigDecimalOrDefaultValue(a, "n", BigDecimal.ZERO));
-		badRequest("null argument 'n'", () -> Utilities.getBooleanOrDefault(a, "n", false));
-		badRequest("null argument 'n'", () -> Utilities.getByteBufferOrDefault(a, "n", ByteBuffer.allocate(0)));
+		badRequest("argumentNull [n]", () -> Utilities.getStringOrDefault(a, "n", ""));
+		badRequest("argumentNull [n]", () -> Utilities.getIntegerOrDefault(a, "n", 0));
+		badRequest("argumentNull [n]", () -> Utilities.getLongOrDefault(a, "n", 0L));
+		badRequest("argumentNull [n]", () -> Utilities.getDoubleOrDefault(a, "n", 0.0));
+		badRequest("argumentNull [n]", () -> Utilities.getBigDecimalOrDefaultValue(a, "n", BigDecimal.ZERO));
+		badRequest("argumentNull [n]", () -> Utilities.getBooleanOrDefault(a, "n", false));
+		badRequest("argumentNull [n]", () -> Utilities.getByteBufferOrDefault(a, "n", ByteBuffer.allocate(0)));
 	}
 
 	// ----- wrong type ------------------------------------------------------------------------------
@@ -168,35 +170,35 @@ class UtilitiesTest {
 	@Test
 	void wrongTypesNameTheKindsButNeverTheValue() {
 		Map<String, Object> a = args();
-		badRequest("argument 'i' must be a string, not an integer", () -> Utilities.getString(a, "i"));
-		badRequest("argument 'obj' must be a string, not an object", () -> Utilities.getString(a, "obj"));
-		badRequest("argument 'list' must be a string, not an array", () -> Utilities.getString(a, "list"));
-		badRequest("argument 'secret' must be an integer, not a string", () -> Utilities.getInteger(a, "secret"));
-		badRequest("argument 'd' must be an integer, not a decimal number", () -> Utilities.getInteger(a, "d"));
-		badRequest("argument 'secret' must be a number, not a string", () -> Utilities.getLong(a, "secret"));
-		badRequest("argument 'b' must be a number, not a boolean", () -> Utilities.getDouble(a, "b"));
-		badRequest("argument 'secret' must be a number, not a string", () -> Utilities.getBigDecimal(a, "secret"));
-		badRequest("argument 'secret' must be a boolean, not a string", () -> Utilities.getBoolean(a, "secret"));
-		badRequest("argument 'secret' must be a byte buffer, not a string", () -> Utilities.getByteBuffer(a, "secret"));
-		badRequest("argument 'secret' must be a byte array, not a string", () -> Utilities.getByteArray(a, "secret"));
-		badRequest("argument 'secret' must be a number, not a string", () -> Utilities.getLongOrDefault(a, "secret", 0L));
-		badRequest("argument 'i' must be a string, not an integer", () -> Utilities.getStringOrDefault(a, "i", ""));
-		badRequest("argument 'i' must be a string, not an integer", () -> Utilities.getStringOrNull(a, "i"));
-		badRequest("argument 'secret' must be a number, not a string", () -> Utilities.getDoubleOrDefault(a, "secret", 0.0));
+		badRequest("argumentWrongType [i, string, integer]", () -> Utilities.getString(a, "i"));
+		badRequest("argumentWrongType [obj, string, object]", () -> Utilities.getString(a, "obj"));
+		badRequest("argumentWrongType [list, string, array]", () -> Utilities.getString(a, "list"));
+		badRequest("argumentWrongType [secret, integer, string]", () -> Utilities.getInteger(a, "secret"));
+		badRequest("argumentWrongType [d, integer, decimal]", () -> Utilities.getInteger(a, "d"));
+		badRequest("argumentWrongType [secret, number, string]", () -> Utilities.getLong(a, "secret"));
+		badRequest("argumentWrongType [b, number, boolean]", () -> Utilities.getDouble(a, "b"));
+		badRequest("argumentWrongType [secret, number, string]", () -> Utilities.getBigDecimal(a, "secret"));
+		badRequest("argumentWrongType [secret, boolean, string]", () -> Utilities.getBoolean(a, "secret"));
+		badRequest("argumentWrongType [secret, byteBuffer, string]", () -> Utilities.getByteBuffer(a, "secret"));
+		badRequest("argumentWrongType [secret, byteArray, string]", () -> Utilities.getByteArray(a, "secret"));
+		badRequest("argumentWrongType [secret, number, string]", () -> Utilities.getLongOrDefault(a, "secret", 0L));
+		badRequest("argumentWrongType [i, string, integer]", () -> Utilities.getStringOrDefault(a, "i", ""));
+		badRequest("argumentWrongType [i, string, integer]", () -> Utilities.getStringOrNull(a, "i"));
+		badRequest("argumentWrongType [secret, number, string]", () -> Utilities.getDoubleOrDefault(a, "secret", 0.0));
 	}
 
 	@Test
 	void anIntegerTooLargeForGetIntegerIsOutOfRange() {
 		Map<String, Object> a = args();
 		a.put("huge", new BigInteger("123456789012345678901234567890"));
-		badRequest("argument 'l' is out of range", () -> Utilities.getInteger(a, "l"));
-		badRequest("argument 'huge' is out of range", () -> Utilities.getInteger(a, "huge"));
+		badRequest("argumentOutOfRange [l]", () -> Utilities.getInteger(a, "l"));
+		badRequest("argumentOutOfRange [huge]", () -> Utilities.getInteger(a, "huge"));
 	}
 
 	@Test
 	void byteArraySizesAreChecked() {
 		Map<String, Object> a = args();
-		badRequest("argument 'bytes' must be 4 bytes, not 3", () -> Utilities.getByteArraySize(a, "bytes", 4L));
-		badRequest("argument 'bytes' must be at most 2 bytes, not 3", () -> Utilities.getByteArrayMaxSize(a, "bytes", 2L));
+		badRequest("argumentWrongSize [bytes, 4, 3]", () -> Utilities.getByteArraySize(a, "bytes", 4L));
+		badRequest("argumentTooLarge [bytes, 2, 3]", () -> Utilities.getByteArrayMaxSize(a, "bytes", 2L));
 	}
 }

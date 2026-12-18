@@ -1,5 +1,9 @@
 package com.rsmaxwell.mqtt.rpc.common;
 
+/**
+ * A reply: its {@link Status} (sent as the {@code status} user property) and its payload (data only,
+ * 0088-FEAT).
+ */
 public record Response(
         Status status,
         Object payload,
@@ -9,22 +13,20 @@ public record Response(
         return new Response(status, payload, false);
     }
 
+    /** A refusal: no payload. */
+    public static Response refusal(int code, String reason, String... values) {
+        return new Response(Status.of(code, reason, values), null, false);
+    }
+
     public static Response success() {
-        return new Response(Status.OK, null, false);
+        return new Response(Status.success(), null, false);
     }
 
     public static Response success(Object payload) {
-        return new Response(Status.OK, payload, false);    
+        return new Response(Status.success(), payload, false);
     }
-    
+
     public static Response quitting() {
-        return new Response(Status.OK, null, true);
-    }    
-    
-    public static Response error(Status status, String message) {
-        return new Response(
-                new Status(status.code(), message),
-                null,
-                false);
+        return new Response(Status.success(), null, true);
     }
 }
