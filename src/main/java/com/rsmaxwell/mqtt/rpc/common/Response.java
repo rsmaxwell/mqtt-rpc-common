@@ -14,8 +14,8 @@ public record Response(
     }
 
     /** A refusal: no payload. */
-    public static Response refusal(int code, String reason, String... values) {
-        return new Response(Status.of(code, reason, values), null, false);
+    public static Response refusal(int code, String reason, Object... inserts) {
+        return new Response(Status.of(code, reason, inserts), null, false);
     }
 
     public static Response success() {

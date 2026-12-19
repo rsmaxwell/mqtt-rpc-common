@@ -12,8 +12,8 @@ import com.rsmaxwell.mqtt.rpc.exceptions.RpcStatusException;
  * Reads RPC arguments from a request's argument map.
  *
  * <p>A bad argument is reported as {@link RpcStatusException} with status 400 (0087-DEF) and a
- * reason code with values (0088-FEAT), so the client can show a reason, not a server error. The
- * values name the argument and, for a wrong type, the kinds of value involved (as {@code KIND_} keys
+ * reason code with inserts (0088-FEAT; typed 0090-CHG), so the client can show a reason, not a server error. The
+ * inserts name the argument and, for a wrong type, the kinds of value involved (as {@code KIND_} keys
  * of {@link Reasons}); they never include the value itself (0082-DEF):
  * <ul>
  * <li>{@code argumentMissing [x]}</li>
@@ -184,8 +184,8 @@ public abstract class Utilities {
 	public static byte[] getByteArraySize(Map<String, Object> map, String key, Long size) throws Exception {
 		byte[] bytes = getByteArray(map, key);
 		if (bytes.length != size) {
-			throw RpcStatusException.badRequest(Reasons.ARGUMENT_WRONG_SIZE, key, String.valueOf(size),
-					String.valueOf(bytes.length));
+			throw RpcStatusException.badRequest(Reasons.ARGUMENT_WRONG_SIZE, key, size,
+					bytes.length);
 		}
 		return bytes;
 	}
@@ -193,8 +193,8 @@ public abstract class Utilities {
 	public static byte[] getByteArrayMaxSize(Map<String, Object> map, String key, Long maxSize) throws Exception {
 		byte[] bytes = getByteArray(map, key);
 		if (bytes.length > maxSize) {
-			throw RpcStatusException.badRequest(Reasons.ARGUMENT_TOO_LARGE, key, String.valueOf(maxSize),
-					String.valueOf(bytes.length));
+			throw RpcStatusException.badRequest(Reasons.ARGUMENT_TOO_LARGE, key, maxSize,
+					bytes.length);
 		}
 		return bytes;
 	}

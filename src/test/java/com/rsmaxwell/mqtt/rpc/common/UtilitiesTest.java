@@ -21,7 +21,7 @@ import com.rsmaxwell.mqtt.rpc.exceptions.RpcStatusException;
 
 /**
  * 0087-DEF: every getter reports a missing, null or wrong-type argument as 400 with a reason that
- * names the argument but never its value (0088-FEAT: a code with values); optional getters accept a null only where the default is
+ * names the argument but never its value (0088-FEAT: a code with inserts); optional getters accept a null only where the default is
  * null; getDoubleOrDefault returns its default when the key is missing.
  */
 class UtilitiesTest {
@@ -49,9 +49,9 @@ class UtilitiesTest {
 	private static void badRequest(String reason, Executable call) {
 		RpcStatusException e = assertThrows(RpcStatusException.class, call);
 		assertEquals(Status.BAD_REQUEST, e.getStatus().code());
-		String actual = e.getValues().isEmpty() ? e.getReason() : e.getReason() + " " + e.getValues();
+		String actual = e.getInserts().isEmpty() ? e.getReason() : e.getReason() + " " + e.getInserts();
 		assertEquals(reason, actual);
-		assertFalse(e.getValues().toString().contains(SECRET), actual);
+		assertFalse(e.getInserts().toString().contains(SECRET), actual);
 	}
 
 	// ----- right type ------------------------------------------------------------------------------
