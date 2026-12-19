@@ -16,6 +16,12 @@ public final class Reasons {
     /** The request payload could not be read. No inserts. */
     public static final String REQUEST_UNDECODABLE = "requestUndecodable";
 
+    /**
+     * The request is larger than the responder accepts (0091-DEF; code 413). Inserts: maximum bytes
+     * (number), actual bytes (number). Sent only when the request names a reply topic and correlation data.
+     */
+    public static final String REQUEST_TOO_LARGE = "requestTooLarge";
+
     /** The request was empty. No inserts. */
     public static final String REQUEST_MISSING = "requestMissing";
 

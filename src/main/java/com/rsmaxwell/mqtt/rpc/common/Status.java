@@ -49,6 +49,8 @@ public record Status(
     public static final int FORBIDDEN = HttpURLConnection.HTTP_FORBIDDEN;
     public static final int NOT_FOUND = HttpURLConnection.HTTP_NOT_FOUND;
     public static final int CONFLICT = HttpURLConnection.HTTP_CONFLICT;
+    /** 0091-DEF: the request is larger than the responder accepts. */
+    public static final int PAYLOAD_TOO_LARGE = HttpURLConnection.HTTP_ENTITY_TOO_LARGE;
     public static final int INTERNAL_ERROR = HttpURLConnection.HTTP_INTERNAL_ERROR;
 
     /** Tolerant: used when reading. Writers use {@link #of}, which checks each insert. */
